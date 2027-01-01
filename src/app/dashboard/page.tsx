@@ -19,8 +19,16 @@ export default async function DashboardPage() {
           <p className="mt-1 text-xs text-slate-500">
             Download analytics are pulled from Pepy API when <code className="rounded bg-slate-100 px-1 py-0.5">PEPY_API_KEY</code> is configured.
           </p>
-          <p className="mt-2 text-xs text-slate-500">Last refresh: {new Date(intel.fetchedAt).toLocaleString()}</p>
+          <p className="mt-2 text-xs text-slate-500">Telemetry check attempted: {new Date(intel.fetchedAt).toLocaleString()}</p>
 
+          <p className="mt-2 text-sm text-slate-700">
+            {intel.pypi.source === "pypi"
+              ? "PyPI reported version: " + intel.pypi.version
+              : "PyPI unavailable; catalog snapshot: " + intel.pypi.version}
+            {" · Catalog: " + intel.catalogVersion}
+            {intel.pypi.source === "pypi" && intel.pypi.version !== intel.catalogVersion
+              ? " (catalog has not been updated to the reported release)" : ""}
+          </p>
           <DashboardActionButtons />
         </div>
       </section>
