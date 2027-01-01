@@ -1,14 +1,11 @@
-import { projectFacts } from "./vyper-data";
-
-type PepyProjectResponse = {
-  total_downloads?: number;
-  downloads?: Record<string, Record<string, number>>;
-};
+import releaseCatalog from "./release-catalog.json" with { type: "json" };
 
 export type ProjectIntel = {
+  catalogVersion: string;
   pypi: {
+    source: "pypi" | "catalog";
     version: string;
-    requiresPython: string;
+    requiresPython: string | null;
     releasedAt: string | null;
   };
   downloads: {
@@ -19,6 +16,7 @@ export type ProjectIntel = {
     latestDate: string | null;
   };
   github: {
+    source: "github" | "none";
     stars: number | null;
     forks: number | null;
     openIssues: number | null;
@@ -28,118 +26,101 @@ export type ProjectIntel = {
   fetchedAt: string;
 };
 
-const pypiEndpoint = "https://pypi.org/pypi/vyper-guard/json";
-const pepyEndpoint = "https://api.pepy.tech/api/v2/projects/vyper-guard";
-const pypistatsEndpoint = "https://pypistats.org/api/packages/vyper-guard/recent";
-const githubEndpoint = "https://api.github.com/repos/preethamak/vyper";
+type JsonObject = Record<string, unknown>;
+const record = (value: unknown): JsonObject =>
+  value && typeof value === "object" && !Array.isArray(value) ? value as JsonObject : {};
+const nonnegative = (value: unknown): number | null =>
+  typeof value === "number" && Number.isSafeInteger(value) && value >= 0 ? value : null;
+const nonempty = (value: unknown): string | null =>
+  typeof value === "string" && value.trim() ? value : null;
+const validDate = (value: unknown): string | null => {
+  const text = nonempty(value);
+  return text && Number.isFinite(Date.parse(text)) ? text : null;
+};
 
-function sumVersionDownloads(versions: Record<string, number> | undefined) {
-  if (!versions) return 0;
-  return Object.values(versions).reduce((sum, value) => sum + value, 0);
+function sumVersionDownloads(value: unknown): number | null {
+  const versions = Object.values(record(value));
+  if (versions.length === 0 || versions.some((entry) => nonnegative(entry) === null)) return null;
+  return versions.reduce<number>((sum, entry) => sum + Number(entry), 0);
 }
 
-function parsePepyStats(data: PepyProjectResponse | null) {
-  if (!data || typeof data.total_downloads !== "number") return null;
-
-  const byDate = data.downloads ?? {};
-  const dates = Object.keys(byDate).sort((a, b) => b.localeCompare(a));
-
+function parsePepyStats(value: unknown, now: Date): ProjectIntel["downloads"] | null {
+  const data = record(value);
+  const total = nonnegative(data.total_downloads);
+  if (total === null) return null;
+  const byDate = record(data.downloads);
+  const dates = Object.keys(byDate).filter((date) => /^\d{4}-\d{2}-\d{2}$/.test(date) &&
+    validDate(date + "T00:00:00Z") !== null).sort().reverse();
   const latestDate = dates[0] ?? null;
-  const latestDay = latestDate ? sumVersionDownloads(byDate[latestDate]) : null;
-
-  const cutoff = new Date();
-  cutoff.setUTCDate(cutoff.getUTCDate() - 30);
-
-  let last30d = 0;
-  for (const date of dates) {
-    const asDate = new Date(`${date}T00:00:00Z`);
-    if (Number.isNaN(asDate.getTime())) continue;
-    if (asDate < cutoff) continue;
-    last30d += sumVersionDownloads(byDate[date]);
-  }
-
+  // Count 30 UTC dates, including today, and no future dates.
+  const today = now.toISOString().slice(0, 10);
+  const cutoff = new Date(now);
+  cutoff.setUTCDate(cutoff.getUTCDate() - 29);
+  const lower = cutoff.toISOString().slice(0, 10);
+  const window = dates.filter((date) => date >= lower && date <= today);
+  const counts = window.map((date) => sumVersionDownloads(byDate[date]));
   return {
-    source: "pepy" as const,
-    total: data.total_downloads,
-    last30d,
-    latestDay,
-    latestDate,
+    source: "pepy",
+    total,
+    last30d: counts.length && counts.every((count) => count !== null) ?
+      counts.reduce<number>((sum, count) => sum + (count ?? 0), 0) : null,
+    latestDay: latestDate && latestDate <= today ? sumVersionDownloads(byDate[latestDate]) : null,
+    latestDate: latestDate && latestDate <= today ? latestDate : null,
   };
 }
 
-export async function fetchProjectIntel(): Promise<ProjectIntel> {
-  const fallback: ProjectIntel = {
-    pypi: {
-      version: projectFacts.pypiVersion,
-      requiresPython: projectFacts.python,
-      releasedAt: projectFacts.releaseDate,
+// Each source settles independently; one failed fetch or invalid JSON never
+// discards other successful telemetry. This timestamp records the attempt,
+// not the age of the upstream statistics.
+export async function fetchProjectIntel(fetcher: typeof fetch = fetch): Promise<ProjectIntel> {
+  const now = new Date();
+  const request = async (url: string, headers?: Record<string, string>): Promise<unknown> => {
+    try {
+      const res = await fetcher(url, { next: { revalidate: 3600 }, headers,
+        signal: AbortSignal.timeout(5000) });
+      return res.ok ? await res.json() : null;
+    } catch { return null; }
+  };
+  const pepyKey = process.env.PEPY_API_KEY?.trim();
+  const [pypiRaw, pepyRaw, pypistatsRaw, githubRaw] = await Promise.all([
+    request("https://pypi.org/pypi/vyper-guard/json"),
+    pepyKey ? request("https://api.pepy.tech/api/v2/projects/vyper-guard", { "X-API-Key": pepyKey }) : null,
+    request("https://pypistats.org/api/packages/vyper-guard/recent"),
+    request("https://api.github.com/repos/preethamak/vyper"),
+  ]);
+  const pypi = record(pypiRaw);
+  const info = record(pypi.info);
+  const version = nonempty(info.version);
+  const release = version ? record(pypi.releases)[version] : null;
+  const firstArtifact = Array.isArray(release) ? record(release[0]) : {};
+  const github = record(githubRaw);
+  const githubAvailable = ["stargazers_count", "forks_count", "open_issues_count", "subscribers_count"].some(
+    (key) => nonnegative(github[key]) !== null
+  );
+  const last30 = nonnegative(record(record(pypistatsRaw).data).last_month);
+  return {
+    catalogVersion: releaseCatalog.version,
+    pypi: version ? {
+      source: "pypi", version,
+      requiresPython: nonempty(info.requires_python),
+      releasedAt: validDate(firstArtifact.upload_time_iso_8601),
+    } : {
+      source: "catalog", version: releaseCatalog.version,
+      requiresPython: releaseCatalog.requiresPython,
+      releasedAt: releaseCatalog.wheelUploadedAt,
     },
-    downloads: {
-      source: "none",
-      total: null,
-      last30d: null,
-      latestDay: null,
-      latestDate: null,
+    downloads: parsePepyStats(pepyRaw, now) ?? {
+      source: last30 === null ? "none" : "pypistats",
+      total: null, last30d: last30, latestDay: null, latestDate: null,
     },
     github: {
-      stars: null,
-      forks: null,
-      openIssues: null,
-      watchers: null,
-      defaultBranch: null,
+      source: githubAvailable ? "github" : "none",
+      stars: nonnegative(github.stargazers_count),
+      forks: nonnegative(github.forks_count),
+      openIssues: nonnegative(github.open_issues_count),
+      watchers: nonnegative(github.subscribers_count),
+      defaultBranch: nonempty(github.default_branch),
     },
-    fetchedAt: new Date().toISOString(),
+    fetchedAt: now.toISOString(),
   };
-
-  try {
-    const pepyApiKey = process.env.PEPY_API_KEY?.trim();
-    const pepyRequest = pepyApiKey
-      ? fetch(pepyEndpoint, {
-          next: { revalidate: 3600 },
-          headers: { "X-API-Key": pepyApiKey },
-        })
-      : Promise.resolve(null);
-
-    const [pypiRes, pepyRes, pypistatsRes, githubRes] = await Promise.all([
-      fetch(pypiEndpoint, { next: { revalidate: 3600 } }),
-      pepyRequest,
-      fetch(pypistatsEndpoint, { next: { revalidate: 3600 } }),
-      fetch(githubEndpoint, { next: { revalidate: 3600 } }),
-    ]);
-
-    const [pypiData, pepyData, pypistatsData, githubData] = await Promise.all([
-      pypiRes.ok ? pypiRes.json() : Promise.resolve(null),
-      pepyRes && "ok" in pepyRes && pepyRes.ok ? pepyRes.json() : Promise.resolve(null),
-      pypistatsRes.ok ? pypistatsRes.json() : Promise.resolve(null),
-      githubRes.ok ? githubRes.json() : Promise.resolve(null),
-    ]);
-
-    const pepyStats = parsePepyStats(pepyData as PepyProjectResponse | null);
-    const pypistatsLast30 = pypistatsData?.data?.last_month ?? null;
-
-    return {
-      pypi: {
-        version: pypiData?.info?.version ?? fallback.pypi.version,
-        requiresPython: pypiData?.info?.requires_python ?? fallback.pypi.requiresPython,
-        releasedAt: pypiData?.releases?.[pypiData?.info?.version]?.[0]?.upload_time_iso_8601 ?? fallback.pypi.releasedAt,
-      },
-      downloads: pepyStats ?? {
-        source: pypistatsLast30 !== null ? "pypistats" : "none",
-        total: null,
-        last30d: pypistatsLast30,
-        latestDay: null,
-        latestDate: null,
-      },
-      github: {
-        stars: githubData?.stargazers_count ?? fallback.github.stars,
-        forks: githubData?.forks_count ?? fallback.github.forks,
-        openIssues: githubData?.open_issues_count ?? fallback.github.openIssues,
-        watchers: githubData?.subscribers_count ?? fallback.github.watchers,
-        defaultBranch: githubData?.default_branch ?? fallback.github.defaultBranch,
-      },
-      fetchedAt: new Date().toISOString(),
-    };
-  } catch {
-    return fallback;
-  }
 }
