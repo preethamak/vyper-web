@@ -242,19 +242,16 @@ vyper-guard stats contract.vy --graph`}</TerminalFrame>
           </article>
 
           <article id="sarvam-assist" className={sectionClass}>
-            <h2 className="font-display text-3xl font-semibold text-slate-900">Sarvam Assist (web)</h2>
+            <h2 className="font-display text-3xl font-semibold text-slate-900">Sarvam Assist (web): unavailable</h2>
             <p className="mt-2 text-sm text-slate-700">
-              Sarvam Assist turns Vyper Guard output into structured briefs, multilingual summaries, and voice clips.
-              The web UI sends a trimmed analyzer excerpt to Sarvam APIs and renders the response inline.
+              Hosted Sarvam summaries, Q&amp;A, translation, and voice output are paused until authenticated
+              usage controls are available. The hosted endpoint does not read request bodies or send analysis
+              excerpts to Sarvam, even when a server API key is configured.
             </p>
-            <TerminalFrame title="sarvam assist setup">{`export SARVAM_API_KEY="your_sarvam_api_key"
-export SARVAM_CHAT_MODEL="sarvam-105b"
-export SARVAM_TTS_MODEL="bulbul:v3"`}</TerminalFrame>
             <ul className="mt-4 space-y-2 text-sm text-slate-700">
-              <li>Run a command in the workbench to unlock Sarvam Assist.</li>
-              <li>Summaries and Q&A are advisory; deterministic findings remain authoritative.</li>
-              <li>Translations use Sarvam Text Translate; voice clips use Sarvam Text-to-Speech.</li>
-              <li>Keep the API key in server-side environment variables only.</li>
+              <li>Vyper Guard analysis remains independent of Sarvam Assist.</li>
+              <li>Deterministic findings remain the source of evidence; AI summaries are advisory.</li>
+              <li>A configured API key alone does not enable the hosted feature.</li>
             </ul>
           </article>
 
@@ -444,9 +441,6 @@ vyper-guard explorer config set api-key
 
 # dashboard telemetry (website runtime)
 export PEPY_API_KEY="<your_pepy_api_key>"
-
-# sarvam assist (website runtime)
-export SARVAM_API_KEY="<your_sarvam_api_key>"
 
 # trusted parent config discovery (opt-in)
 export GUARDIAN_TRUST_PARENT_CONFIG=true`}</TerminalFrame>
