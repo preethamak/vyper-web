@@ -5,19 +5,7 @@ import { detectors } from "@/lib/vyper-data";
 import { ChartFrame } from "@/components/charts/chart-frame";
 
 const groupMap = detectors.reduce<Record<string, number>>((acc, detector) => {
-  const group =
-    detector.key === "missing_nonreentrant" ||
-    detector.key === "cei_violation" ||
-    detector.key === "unsafe_raw_call" ||
-    detector.key === "dangerous_delegatecall" ||
-    detector.key === "send_in_loop"
-      ? "Reentrancy & Call Safety"
-      : detector.key === "unprotected_state_change" ||
-          detector.key === "unprotected_selfdestruct" ||
-          detector.key === "unchecked_subtraction"
-        ? "Access & State Integrity"
-        : "Quality & Compiler Safety";
-
+  const group = detector.category;
   acc[group] = (acc[group] ?? 0) + 1;
   return acc;
 }, {});
@@ -26,12 +14,12 @@ const data = Object.entries(groupMap).map(([group, count]) => ({ group, count })
 
 export function DetectorCategoryChart() {
   return (
-    <ChartFrame className="h-72 w-full min-w-0" minHeight={220}>
+    <ChartFrame className="h-96 w-full min-w-0" minHeight={220}>
       {({ width, height }) => (
-        <BarChart width={width} height={height} data={data}>
+        <BarChart width={width} height={height} data={data} layout="vertical" margin={{ left: 6, right: 20 }}>
           <CartesianGrid strokeDasharray="3 3" stroke="rgba(148,163,184,0.3)" />
-          <XAxis dataKey="group" tick={{ fill: "#334155", fontSize: 12 }} />
-          <YAxis allowDecimals={false} tick={{ fill: "#334155", fontSize: 12 }} />
+          <XAxis type="number" allowDecimals={false} tick={{ fill: "#334155", fontSize: 12 }} />
+          <YAxis type="category" dataKey="group" width={112} tick={{ fill: "#334155", fontSize: 10 }} />
           <Tooltip
             contentStyle={{
               borderRadius: "12px",
@@ -40,7 +28,7 @@ export function DetectorCategoryChart() {
             }}
           />
           <Bar dataKey="count" fill="#0284c7" radius={[8, 8, 0, 0]}>
-            <LabelList dataKey="count" position="top" fill="#0f172a" fontSize={12} />
+            <LabelList dataKey="count" position="right" fill="#0f172a" fontSize={12} />
           </Bar>
         </BarChart>
       )}

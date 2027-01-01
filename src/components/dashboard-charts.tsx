@@ -47,12 +47,12 @@ export function DashboardCharts() {
         <div className="grid gap-4 lg:grid-cols-2">
           <article className="surface-card brutal-card-hover rounded-xl p-5">
             <p className="text-sm font-semibold text-slate-700">Detector risk-domain groups</p>
-            <p className="mt-1 text-xs text-slate-500">Grouped from detector keys to show analysis focus areas.</p>
+            <p className="mt-1 text-xs text-slate-500">Grouped by declared vulnerability category in the wheel.</p>
             <DetectorCategoryChart />
           </article>
           <article className="surface-card brutal-card-hover rounded-xl p-5">
-            <p className="text-sm font-semibold text-slate-700">Detector capability coverage</p>
-            <p className="mt-1 text-xs text-slate-500">Suppression, dynamic severity, and remediation coverage.</p>
+            <p className="text-sm font-semibold text-slate-700">Declared detector maturity</p>
+            <p className="mt-1 text-xs text-slate-500">Published maturity labels, not independently measured detector accuracy.</p>
             <DetectorCapabilityChart />
           </article>
         </div>
@@ -60,9 +60,9 @@ export function DashboardCharts() {
 
       <section className="mx-auto mt-4 w-full max-w-7xl px-4 sm:px-6 lg:px-10">
         <article className="surface-card brutal-card-hover rounded-xl p-5">
-          <p className="text-sm font-semibold text-slate-700">Example scan outcomes (actual runs)</p>
+          <p className="text-sm font-semibold text-slate-700">Verified example scan availability</p>
           <p className="mt-1 text-xs text-slate-500">
-            Stacked bars show finding counts by severity; line shows final score for each upstream example contract.
+            Example results require exact release and pinned inputs before publication.
           </p>
           <ExampleScanOutcomesChart />
         </article>

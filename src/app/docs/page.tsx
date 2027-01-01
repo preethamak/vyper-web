@@ -2,10 +2,10 @@ import { TerminalFrame } from "@/components/terminal-frame";
 import { DocsAppendixActions, DocsExploreActions, DocsPrimaryActions } from "@/components/docs-action-clusters";
 import {
   commands,
-  detectorCapabilitySummary,
+  catalogProvenance,
+  compilerAdvisory,
+  maturityCounts,
   detectors,
-  exampleScanProvenance,
-  exampleScanResults,
   failedDetectorPenalty,
   gradeScale,
   projectFacts,
@@ -98,7 +98,7 @@ export default function DocsPage() {
           <div className="mt-6 rounded-xl border border-slate-200 bg-white p-4 text-sm">
             <p className="font-semibold text-slate-900">Project facts</p>
             <ul className="mt-2 space-y-1 text-slate-700">
-              <li>Version: {projectFacts.pypiVersion}</li>
+              <li>Catalog version: {projectFacts.pypiVersion}</li>
               <li>Released: {new Date(projectFacts.releaseDate).toDateString()}</li>
               <li>Python: {projectFacts.python}</li>
               <li>License: {projectFacts.license}</li>
@@ -117,7 +117,7 @@ export default function DocsPage() {
             </p>
             <ul className="mt-4 space-y-2 text-sm text-slate-700">
               <li>Single-contract static analysis via `analyze &lt;file&gt;`.</li>
-              <li>12 detector checks including compiler version advisories.</li>
+              <li>{detectors.length} registered detectors plus the separate always-on compiler advisory.</li>
               <li>CLI, JSON, and Markdown outputs.</li>
               <li>Optional remediation, explorer, and runtime workflows.</li>
             </ul>
@@ -166,57 +166,14 @@ vyper-guard stats contract.vy --graph`}</TerminalFrame>
           <article id="metrics-provenance" className={sectionClass}>
             <h2 className="font-display text-3xl font-semibold text-slate-900">Metrics and graph provenance</h2>
             <p className="mt-2 text-sm text-slate-700">
-              The website intentionally mixes two metric classes, and each chart is tied to one class only.
+              Catalog and scoring charts describe the published {catalogProvenance.version} wheel.
+              They are inventory and policy metadata, not measured security performance.
             </p>
-            <div className="mt-4 grid gap-3 lg:grid-cols-2">
-              <div className="rounded-xl border border-slate-200 bg-white p-4 text-sm text-slate-700">
-                <p className="font-semibold text-slate-900">Model-level charts</p>
-                <ul className="mt-2 space-y-1">
-                  <li>Severity distribution (detector inventory metadata).</li>
-                  <li>Scoring penalty chart (configured deduction model).</li>
-                  <li>Risk-domain and capability charts (detector definitions).</li>
-                </ul>
-                <p className="mt-3 text-xs text-slate-500">
-                  These are not from a single contract run; they represent current analyzer design and policy.
-                </p>
-              </div>
-              <div className="rounded-xl border border-slate-200 bg-white p-4 text-sm text-slate-700">
-                <p className="font-semibold text-slate-900">Run-derived chart</p>
-                <ul className="mt-2 space-y-1">
-                  <li>Example scan outcomes chart uses real CLI runs on upstream example contracts.</li>
-                  <li>Run command: <code className="rounded bg-slate-100 px-1 py-0.5 text-xs">{exampleScanProvenance.command}</code></li>
-                  <li>Generator: {exampleScanProvenance.generatorVersion}</li>
-                  <li>Generated: {exampleScanProvenance.generatedAt}</li>
-                </ul>
-              </div>
-            </div>
-
-            <div className="mt-4 overflow-x-auto rounded-xl border border-slate-200">
-              <table className="w-full text-left text-sm">
-                <thead className="bg-slate-100/80 text-slate-700">
-                  <tr>
-                    <th className="px-4 py-3">Example</th>
-                    <th className="px-4 py-3">Score</th>
-                    <th className="px-4 py-3">Grade</th>
-                    <th className="px-4 py-3">Findings</th>
-                    <th className="px-4 py-3">Severity Mix</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {exampleScanResults.map((row) => (
-                    <tr key={row.name} className="border-t border-slate-200/80">
-                      <td className="px-4 py-3 font-mono text-xs text-slate-900 sm:text-sm">{row.source}</td>
-                      <td className="px-4 py-3 text-slate-700">{row.score}</td>
-                      <td className="px-4 py-3 text-slate-700">{row.grade}</td>
-                      <td className="px-4 py-3 text-slate-700">{row.findings}</td>
-                      <td className="px-4 py-3 text-slate-600">
-                        C:{row.CRITICAL} H:{row.HIGH} M:{row.MEDIUM} L:{row.LOW} I:{row.INFO}
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
+            <p className="mt-2 break-all font-mono text-xs text-slate-500">SHA-256: {catalogProvenance.sha256}</p>
+            <p className="mt-2 text-sm text-slate-600">{catalogProvenance.provenance}.
+              A reproducible example scan from this wheel with pinned source and output is not yet published.
+              Historical examples are withheld until those inputs and results are verified.
+            </p>
           </article>
 
           <article id="command-reference" className={sectionClass}>
@@ -332,26 +289,16 @@ vyper-guard monitor 0xYourContractAddress --rpc https://rpc.url --baseline basel
           <article id="detectors" className={sectionClass}>
             <h2 className="font-display text-3xl font-semibold text-slate-900">Detector catalog</h2>
             <p className="mt-2 text-sm text-slate-700">
-              Detector severities can be context-aware (for example, access-control-aware downgrades). The table uses
-              the primary severity for quick taxonomy.
+              The catalog lists registered detectors from release {catalogProvenance.version}.
+              Severity is the declared baseline, and maturity is package metadata, not a measured confidence score.
             </p>
-            <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-              <article className="surface-card-subtle rounded-lg p-3">
-                <p className="text-[11px] uppercase tracking-[0.16em] text-slate-500">Total</p>
-                <p className="mt-1 text-xl font-bold text-slate-900">{detectorCapabilitySummary.total}</p>
-              </article>
-              <article className="surface-card-subtle rounded-lg p-3">
-                <p className="text-[11px] uppercase tracking-[0.16em] text-slate-500">Smart Suppression</p>
-                <p className="mt-1 text-xl font-bold text-cyan-700">{detectorCapabilitySummary.smartSuppression}</p>
-              </article>
-              <article className="surface-card-subtle rounded-lg p-3">
-                <p className="text-[11px] uppercase tracking-[0.16em] text-slate-500">Dynamic Severity</p>
-                <p className="mt-1 text-xl font-bold text-indigo-700">{detectorCapabilitySummary.dynamicSeverity}</p>
-              </article>
-              <article className="surface-card-subtle rounded-lg p-3">
-                <p className="text-[11px] uppercase tracking-[0.16em] text-slate-500">Auto-Fix Full</p>
-                <p className="mt-1 text-xl font-bold text-emerald-700">{detectorCapabilitySummary.autoFixFull}</p>
-              </article>
+            <div className="mt-4 grid gap-3 sm:grid-cols-3">
+              {Object.entries(maturityCounts).map(([maturity, count]) => (
+                <article key={maturity} className="surface-card-subtle rounded-lg p-3">
+                  <p className="text-[11px] uppercase tracking-[0.16em] text-slate-500">{maturity}</p>
+                  <p className="mt-1 text-xl font-bold text-slate-900">{count}</p>
+                </article>
+              ))}
             </div>
             <div className="mt-4 overflow-x-auto rounded-xl border border-slate-200">
               <table className="w-full text-left text-sm">
@@ -359,9 +306,7 @@ vyper-guard monitor 0xYourContractAddress --rpc https://rpc.url --baseline basel
                   <tr>
                     <th className="px-4 py-3">Detector key</th>
                     <th className="px-4 py-3">Severity</th>
-                    <th className="px-4 py-3">Confidence</th>
-                    <th className="px-4 py-3">Suppression</th>
-                    <th className="px-4 py-3">Auto-Fix</th>
+                    <th className="px-4 py-3">Maturity</th>
                     <th className="px-4 py-3">Category</th>
                   </tr>
                 </thead>
@@ -370,15 +315,17 @@ vyper-guard monitor 0xYourContractAddress --rpc https://rpc.url --baseline basel
                     <tr key={detector.key} className="border-t border-slate-200/80">
                       <td className="break-all px-4 py-3 font-mono text-xs text-slate-900 sm:text-sm">{detector.key}</td>
                       <td className="px-4 py-3 text-slate-700">{detector.severity}</td>
-                      <td className="px-4 py-3 text-slate-600">{detector.confidence}</td>
-                      <td className="px-4 py-3 text-slate-600">{detector.smartSuppression ? "Yes" : "No"}</td>
-                      <td className="px-4 py-3 text-slate-600">{detector.autoFix}</td>
+                      <td className="px-4 py-3 text-slate-600">{detector.maturity}</td>
                       <td className="px-4 py-3 text-slate-600">{detector.category}</td>
                     </tr>
                   ))}
                 </tbody>
               </table>
             </div>
+            <p className="mt-3 text-sm text-slate-700">
+              Separate always-on check: {compilerAdvisory.key}, possible severities {compilerAdvisory.severities.join(", ")}.
+              This advisory is excluded from detector totals.
+            </p>
           </article>
 
           <article id="scoring" className={sectionClass}>
@@ -407,7 +354,7 @@ vyper-guard monitor 0xYourContractAddress --rpc https://rpc.url --baseline basel
                     </li>
                   ))}
                 </ul>
-                <p className="mt-3 text-sm text-slate-700">Recommended production minimum remains 80+.</p>
+                <p className="mt-3 text-sm text-slate-700">A high score is not a deployment or safety guarantee.</p>
               </div>
             </div>
           </article>
@@ -498,7 +445,7 @@ find contracts -name '*.vy' -print0 | xargs -0 -I{} vyper-guard analyze "{}" --c
                 <tbody>
                   <tr className="border-t border-slate-200/80">
                     <td className="px-4 py-3 text-slate-900">Static analysis</td>
-                    <td className="px-4 py-3 text-slate-600">Security score target 80+ with zero unresolved critical findings.</td>
+                    <td className="px-4 py-3 text-slate-600">Review the actual findings, failed detectors, and analysis coverage; do not treat a score threshold as a deployment gate.</td>
                   </tr>
                   <tr className="border-t border-slate-200/80">
                     <td className="px-4 py-3 text-slate-900">Testing</td>

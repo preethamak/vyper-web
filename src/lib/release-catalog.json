@@ -1,0 +1,225 @@
+{
+  "schema": "vyper-guard-release-catalog-v1",
+  "distribution": "vyper-guard",
+  "version": "0.7.0",
+  "requiresPython": ">=3.10",
+  "wheel": "vyper_guard-0.7.0-py3-none-any.whl",
+  "sha256": "8991e9088897a882d5d5b9237cea0b8dafecbf64d13ad161c5dee843be6fe65d",
+  "wheelUploadedAt": "2026-08-26T06:25:05.242366Z",
+  "provenance": "hash-verified public PyPI wheel; no repository/tag attestation",
+  "detectors": [
+    {
+      "key": "missing_nonreentrant",
+      "severity": "CRITICAL",
+      "category": "reentrancy",
+      "description": "Detect @external functions that perform value transfers, external calls, or state modifications without the @nonreentrant decorator.",
+      "maturity": "experimental"
+    },
+    {
+      "key": "unsafe_raw_call",
+      "severity": "HIGH",
+      "category": "external_call",
+      "description": "Detect uses of raw_call() whose return value is not asserted or checked.",
+      "maturity": "experimental"
+    },
+    {
+      "key": "unchecked_send",
+      "severity": "HIGH",
+      "category": "external_call",
+      "description": "Detect send() calls whose return value is not checked.",
+      "maturity": "experimental"
+    },
+    {
+      "key": "missing_event_emission",
+      "severity": "LOW",
+      "category": "code_quality",
+      "description": "Detect @external functions that modify state but do not emit an event.",
+      "maturity": "experimental"
+    },
+    {
+      "key": "timestamp_dependence",
+      "severity": "LOW",
+      "category": "timestamp_dependence",
+      "description": "Detect reliance on block.timestamp in conditional logic, which miners can manipulate within a small window (~15 seconds).",
+      "maturity": "experimental"
+    },
+    {
+      "key": "integer_overflow",
+      "severity": "HIGH",
+      "category": "arithmetic",
+      "description": "Detect usage of unsafe_add/unsafe_sub/unsafe_mul/unsafe_div operations that bypass Vyper's built-in overflow protection.",
+      "maturity": "experimental"
+    },
+    {
+      "key": "unprotected_selfdestruct",
+      "severity": "CRITICAL",
+      "category": "self_destruct",
+      "description": "Detect selfdestruct() calls without access-control checks.",
+      "maturity": "beta"
+    },
+    {
+      "key": "dangerous_delegatecall",
+      "severity": "HIGH",
+      "category": "delegate_call",
+      "description": "Detect raw_call() with is_delegate_call=True, which executes arbitrary code in the context of this contract.",
+      "maturity": "experimental"
+    },
+    {
+      "key": "unprotected_state_change",
+      "severity": "HIGH",
+      "category": "access_control",
+      "description": "Detect @external functions that write to sensitive state variables (owner, admin, paused, …) without a msg.sender check.",
+      "maturity": "experimental"
+    },
+    {
+      "key": "send_in_loop",
+      "severity": "HIGH",
+      "category": "denial_of_service",
+      "description": "Detect send() or raw_call() inside a for-loop. If any recipient reverts, the entire transaction fails (denial-of-service).",
+      "maturity": "experimental"
+    },
+    {
+      "key": "unchecked_subtraction",
+      "severity": "HIGH",
+      "category": "input_validation",
+      "description": "Detect self.x -= y where there is no preceding assert self.x >= y, which can cause an underflow or unexpected revert.",
+      "maturity": "experimental"
+    },
+    {
+      "key": "cei_violation",
+      "severity": "HIGH",
+      "category": "reentrancy",
+      "description": "Detect functions where an external call (send / raw_call) occurs before a state update (self.x = …), violating the Checks-Effects-Interactions pattern.",
+      "maturity": "experimental"
+    },
+    {
+      "key": "tx_origin_auth",
+      "severity": "HIGH",
+      "category": "access_control",
+      "description": "Detect use of ``tx.origin`` for authentication. ``tx.origin`` refers to the original transaction sender and can be spoofed by malicious contracts in a call chain — use ``msg.sender`` instead.",
+      "maturity": "supported"
+    },
+    {
+      "key": "missing_zero_address_check",
+      "severity": "MEDIUM",
+      "category": "input_validation",
+      "description": "Detect assignment to address-typed state variables without a preceding zero-address assertion. Setting an address to ``empty(address)`` can permanently disable critical contract functionality.",
+      "maturity": "experimental"
+    },
+    {
+      "key": "weak_randomness",
+      "severity": "HIGH",
+      "category": "code_quality",
+      "description": "Detect use of predictable block properties (block.prevhash, block.difficulty, blockhash) as a source of randomness. Miners can manipulate these values within a window.",
+      "maturity": "beta"
+    },
+    {
+      "key": "locked_ether",
+      "severity": "HIGH",
+      "category": "code_quality",
+      "description": "Detect contracts that can receive Ether (have a ``@payable`` function) but have no mechanism to withdraw it — the Ether would be locked forever.",
+      "maturity": "experimental"
+    },
+    {
+      "key": "shadowed_state_variable",
+      "severity": "MEDIUM",
+      "category": "code_quality",
+      "description": "Detect local variables that share a name with a contract-level state variable. This can cause confusion and logic errors where the developer expects to read/write state but operates on the local copy.",
+      "maturity": "experimental"
+    },
+    {
+      "key": "missing_input_validation",
+      "severity": "MEDIUM",
+      "category": "input_validation",
+      "description": "Detect ``@external`` functions that accept amount/value parameters but have no ``assert`` statement to validate inputs.",
+      "maturity": "experimental"
+    },
+    {
+      "key": "unsafe_assembly",
+      "severity": "HIGH",
+      "category": "code_quality",
+      "description": "Detect inline assembly blocks. Vyper deliberately limits assembly access; if used, it bypasses safety guarantees and requires careful manual review.",
+      "maturity": "beta"
+    },
+    {
+      "key": "missing_return_value",
+      "severity": "MEDIUM",
+      "category": "external_call",
+      "description": "Detect interface calls whose return value is not captured or checked. If the called function signals failure via its return value, ignoring it can leave the contract in an inconsistent state.",
+      "maturity": "experimental"
+    },
+    {
+      "key": "division_before_multiplication",
+      "severity": "MEDIUM",
+      "category": "arithmetic",
+      "description": "Detect the pattern ``(a / b) * c`` where integer division truncates before multiplication. This loses precision compared to ``(a * c) / b``.",
+      "maturity": "experimental"
+    },
+    {
+      "key": "incorrect_erc20_return",
+      "severity": "HIGH",
+      "category": "external_call",
+      "description": "Detect calls to ERC-20 ``transfer()`` or ``transferFrom()`` whose boolean return value is not asserted. Non-reverting ERC-20 tokens silently return ``False`` on failure.",
+      "maturity": "experimental"
+    },
+    {
+      "key": "oracle_price_manipulation",
+      "severity": "HIGH",
+      "category": "oracle_manipulation",
+      "description": "Detect spot-price oracle reads (AMM reserves, instantaneous prices, or exchange rates) used in state-changing functions without a visible staleness or TWAP guard. Spot prices can be manipulated within a single transaction via flash loans.",
+      "maturity": "beta"
+    },
+    {
+      "key": "missing_slippage_protection",
+      "severity": "HIGH",
+      "category": "front_running",
+      "description": "Detect swap/exchange calls that specify no minimum-output or deadline protection. Without these, transactions can be sandwiched for value extraction.",
+      "maturity": "beta"
+    },
+    {
+      "key": "signature_replay",
+      "severity": "HIGH",
+      "category": "access_control",
+      "description": "Detect ``ecrecover`` signature verification without a nonce, deadline, chain-id, or consumed-signature marker. Such signatures can be replayed or re-signed across contexts.",
+      "maturity": "beta"
+    }
+  ],
+  "compilerAdvisory": {
+    "key": "compiler_version_check",
+    "category": "compiler_bug",
+    "description": "Always-on pragma/version vulnerability checks for known Vyper compiler advisories.",
+    "severities": [
+      "CRITICAL",
+      "HIGH",
+      "INFO"
+    ]
+  },
+  "scoring": {
+    "severity": {
+      "CRITICAL": {
+        "penalty": -40,
+        "cap": -50
+      },
+      "HIGH": {
+        "penalty": -20,
+        "cap": -40
+      },
+      "MEDIUM": {
+        "penalty": -8,
+        "cap": -20
+      },
+      "LOW": {
+        "penalty": -3,
+        "cap": -10
+      },
+      "INFO": {
+        "penalty": -1,
+        "cap": -5
+      }
+    },
+    "failedDetector": {
+      "penalty": -10,
+      "cap": -30
+    }
+  }
+}

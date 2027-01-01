@@ -1,48 +1,30 @@
-export type Severity = "CRITICAL" | "HIGH" | "MEDIUM" | "LOW" | "INFO";
-export type DetectorConfidence = "HIGH" | "MEDIUM" | "LOW" | "HIGH/MEDIUM";
-export type DetectorAutoFix = "FULL" | "PARTIAL" | "ADVISORY";
-export type ExampleScanResult = {
-  name: string;
-  source: string;
-  score: number;
-  grade: "A+" | "A" | "B" | "C" | "F";
-  findings: number;
-  CRITICAL: number;
-  HIGH: number;
-  MEDIUM: number;
-  LOW: number;
-  INFO: number;
-};
+import releaseCatalog from "./release-catalog.json" with { type: "json" };
 
+export type Severity = "CRITICAL" | "HIGH" | "MEDIUM" | "LOW" | "INFO";
+export type DetectorMaturity = "supported" | "beta" | "experimental";
 export type Detector = {
   key: string;
   severity: Severity;
   title: string;
   description: string;
-  confidence: DetectorConfidence;
-  smartSuppression: boolean;
-  autoFix: DetectorAutoFix;
-  dynamicSeverity: boolean;
-  category:
-    | "Reentrancy"
-    | "External Call"
-    | "Code Quality"
-    | "Timestamp"
-    | "Arithmetic"
-    | "Self-Destruct"
-    | "Delegate Call"
-    | "Access Control"
-    | "Denial of Service"
-    | "Input Validation"
-    | "Compiler Bug";
+  maturity: DetectorMaturity;
+  category: string;
+};
+
+export const catalogProvenance = {
+  version: releaseCatalog.version,
+  wheel: releaseCatalog.wheel,
+  sha256: releaseCatalog.sha256,
+  wheelUploadedAt: releaseCatalog.wheelUploadedAt,
+  provenance: releaseCatalog.provenance,
 };
 
 export const projectFacts = {
   name: "Vyper Guard",
   tagline: "Lightweight static security analyzer for Vyper smart contracts",
-  pypiVersion: "0.3.6",
-  releaseDate: "2026-04-18",
-  python: ">=3.10",
+  pypiVersion: releaseCatalog.version,
+  releaseDate: releaseCatalog.wheelUploadedAt,
+  python: releaseCatalog.requiresPython,
   license: "MIT",
   repository: "https://github.com/preethamak/vyper",
   docs: "https://deepwiki.com/preethamak/vyper",
@@ -108,157 +90,28 @@ export const commands = [
   },
 ] as const;
 
-export const detectors: Detector[] = [
-  {
-    key: "missing_nonreentrant",
-    severity: "CRITICAL",
-    title: "Missing @nonreentrant",
-    description: "Flags external value transfer paths without reentrancy guard (can downgrade with strong access control).",
-    confidence: "HIGH/MEDIUM",
-    smartSuppression: true,
-    autoFix: "FULL",
-    dynamicSeverity: true,
-    category: "Reentrancy",
-  },
-  {
-    key: "unsafe_raw_call",
-    severity: "HIGH",
-    title: "Unsafe raw_call",
-    description: "Detects raw_call usage without robust return-value checks.",
-    confidence: "MEDIUM",
-    smartSuppression: true,
-    autoFix: "FULL",
-    dynamicSeverity: false,
-    category: "External Call",
-  },
-  {
-    key: "missing_event_emission",
-    severity: "LOW",
-    title: "Missing Event Emission",
-    description: "State-changing external functions with no event emission for observability.",
-    confidence: "MEDIUM",
-    smartSuppression: false,
-    autoFix: "FULL",
-    dynamicSeverity: false,
-    category: "Code Quality",
-  },
-  {
-    key: "timestamp_dependence",
-    severity: "LOW",
-    title: "Timestamp Dependence",
-    description: "Finds short-window logic dependent on block.timestamp (timelock contexts are suppressed).",
-    confidence: "MEDIUM",
-    smartSuppression: true,
-    autoFix: "ADVISORY",
-    dynamicSeverity: false,
-    category: "Timestamp",
-  },
-  {
-    key: "integer_overflow",
-    severity: "HIGH",
-    title: "Unsafe Arithmetic",
-    description: "Detects unsafe_* arithmetic usage that bypasses Vyper overflow protections.",
-    confidence: "HIGH",
-    smartSuppression: true,
-    autoFix: "PARTIAL",
-    dynamicSeverity: false,
-    category: "Arithmetic",
-  },
-  {
-    key: "unprotected_selfdestruct",
-    severity: "CRITICAL",
-    title: "Unprotected selfdestruct",
-    description: "Detects selfdestruct paths without explicit authorization checks.",
-    confidence: "HIGH",
-    smartSuppression: false,
-    autoFix: "FULL",
-    dynamicSeverity: false,
-    category: "Self-Destruct",
-  },
-  {
-    key: "dangerous_delegatecall",
-    severity: "HIGH",
-    title: "Dangerous delegatecall",
-    description: "Flags delegatecall patterns that may escalate to critical risk when unguarded.",
-    confidence: "HIGH/MEDIUM",
-    smartSuppression: false,
-    autoFix: "FULL",
-    dynamicSeverity: true,
-    category: "Delegate Call",
-  },
-  {
-    key: "unprotected_state_change",
-    severity: "HIGH",
-    title: "Unprotected State Change",
-    description: "Sensitive state writes without sufficient access control validation.",
-    confidence: "HIGH",
-    smartSuppression: false,
-    autoFix: "FULL",
-    dynamicSeverity: false,
-    category: "Access Control",
-  },
-  {
-    key: "send_in_loop",
-    severity: "HIGH",
-    title: "Value Transfer in Loop",
-    description: "send/raw_call inside loops that can cause denial-of-service behavior.",
-    confidence: "HIGH",
-    smartSuppression: true,
-    autoFix: "ADVISORY",
-    dynamicSeverity: false,
-    category: "Denial of Service",
-  },
-  {
-    key: "unchecked_subtraction",
-    severity: "HIGH",
-    title: "Unchecked Subtraction",
-    description: "State subtraction paths missing clear precondition/underflow guards.",
-    confidence: "MEDIUM",
-    smartSuppression: true,
-    autoFix: "FULL",
-    dynamicSeverity: false,
-    category: "Input Validation",
-  },
-  {
-    key: "cei_violation",
-    severity: "HIGH",
-    title: "CEI Violation",
-    description: "External interaction occurs before state effects (Checks-Effects-Interactions violation).",
-    confidence: "HIGH",
-    smartSuppression: false,
-    autoFix: "ADVISORY",
-    dynamicSeverity: false,
-    category: "Reentrancy",
-  },
-  {
-    key: "compiler_version_check",
-    severity: "HIGH",
-    title: "Compiler Version Advisory",
-    description: "Checks pragma against known Vyper compiler advisories (HIGH/INFO depending on context).",
-    confidence: "HIGH",
-    smartSuppression: true,
-    autoFix: "FULL",
-    dynamicSeverity: true,
-    category: "Compiler Bug",
-  },
-];
+const label = (key: string) =>
+  key.split("_").map((word) => word.charAt(0).toUpperCase() + word.slice(1)).join(" ");
 
-export const severityPenalty = {
-  CRITICAL: { penalty: -40, cap: -50 },
-  HIGH: { penalty: -20, cap: -40 },
-  MEDIUM: { penalty: -8, cap: -20 },
-  LOW: { penalty: -3, cap: -10 },
-  INFO: { penalty: -1, cap: -5 },
-};
+export const detectors: Detector[] = releaseCatalog.detectors.map((entry) => ({
+  ...entry,
+  severity: entry.severity as Severity,
+  maturity: entry.maturity as DetectorMaturity,
+  title: label(entry.key),
+  category: label(entry.category),
+}));
+export const compilerAdvisory = releaseCatalog.compilerAdvisory;
 
-export const failedDetectorPenalty = { penalty: -10, cap: -30 };
+export const severityPenalty = releaseCatalog.scoring.severity;
+export const failedDetectorPenalty = releaseCatalog.scoring.failedDetector;
 
+// Heuristic grade labels from the 0.7.0 wheel, not a deployment certification.
 export const gradeScale = [
-  { min: 90, max: 100, grade: "A+", recommendation: "Production ready" },
-  { min: 75, max: 89, grade: "A", recommendation: "Minor fixes" },
-  { min: 60, max: 74, grade: "B", recommendation: "Review required" },
-  { min: 45, max: 59, grade: "C", recommendation: "Major fixes required" },
-  { min: 0, max: 44, grade: "F", recommendation: "Do not deploy" },
+  { min: 90, max: 100, grade: "A+", recommendation: "Low detected heuristic risk" },
+  { min: 75, max: 89, grade: "A", recommendation: "Limited detected heuristic risk" },
+  { min: 60, max: 74, grade: "B", recommendation: "Review recommended" },
+  { min: 45, max: 59, grade: "C", recommendation: "Elevated detected heuristic risk" },
+  { min: 0, max: 44, grade: "F", recommendation: "High detected heuristic risk" },
 ] as const;
 
 export const documentationSections = [
@@ -269,7 +122,7 @@ export const documentationSections = [
       "The core scanner is deterministic and file-scoped: parse source, run compiler checks and detectors, then score and grade. This keeps CI decisions reproducible.",
     bullets: [
       "Single-file analysis boundary for `analyze <file>`",
-      "12 built-in checks including compiler advisories",
+      "25 registered detectors plus separate always-on compiler advisory",
       "Structured CLI, JSON, and Markdown reporting",
       "Stable score/grade model with per-tier deduction caps",
     ],
@@ -325,79 +178,13 @@ export const severityCounts = detectors.reduce<Record<Severity, number>>(
     acc[detector.severity] += 1;
     return acc;
   },
-  {
-    CRITICAL: 0,
-    HIGH: 0,
-    MEDIUM: 0,
-    LOW: 0,
-    INFO: 0,
-  },
+  { CRITICAL: 0, HIGH: 0, MEDIUM: 0, LOW: 0, INFO: 0 },
 );
 
-export const detectorConfidenceCounts = detectors.reduce<Record<DetectorConfidence, number>>(
+export const maturityCounts = detectors.reduce<Record<DetectorMaturity, number>>(
   (acc, detector) => {
-    acc[detector.confidence] += 1;
+    acc[detector.maturity] += 1;
     return acc;
   },
-  {
-    HIGH: 0,
-    MEDIUM: 0,
-    LOW: 0,
-    "HIGH/MEDIUM": 0,
-  },
+  { supported: 0, beta: 0, experimental: 0 },
 );
-
-export const detectorCapabilitySummary = {
-  total: detectors.length,
-  smartSuppression: detectors.filter((detector) => detector.smartSuppression).length,
-  dynamicSeverity: detectors.filter((detector) => detector.dynamicSeverity).length,
-  autoFixFull: detectors.filter((detector) => detector.autoFix === "FULL").length,
-  autoFixPartial: detectors.filter((detector) => detector.autoFix === "PARTIAL").length,
-  autoFixAdvisory: detectors.filter((detector) => detector.autoFix === "ADVISORY").length,
-};
-
-export const exampleScanProvenance = {
-  generatedAt: "2026-04-20",
-  generatorVersion: "vyper-guard 0.3.6",
-  command: "vyper-guard analyze <contract> --format json",
-  sourceRepo: "https://github.com/preethamak/vyper/tree/main/docs/examples",
-};
-
-export const exampleScanResults: ExampleScanResult[] = [
-  {
-    name: "safe_vault",
-    source: "docs/examples/safe_vault.vy",
-    score: 80,
-    grade: "A",
-    findings: 1,
-    CRITICAL: 0,
-    HIGH: 1,
-    MEDIUM: 0,
-    LOW: 0,
-    INFO: 0,
-  },
-  {
-    name: "token",
-    source: "docs/examples/token.vy",
-    score: 57,
-    grade: "C",
-    findings: 4,
-    CRITICAL: 0,
-    HIGH: 3,
-    MEDIUM: 0,
-    LOW: 1,
-    INFO: 0,
-  },
-  {
-    name: "vulnerable_vault",
-    source: "docs/examples/vulnerable_vault.vy",
-    score: 0,
-    grade: "F",
-    findings: 15,
-    CRITICAL: 3,
-    HIGH: 6,
-    MEDIUM: 2,
-    LOW: 4,
-    INFO: 0,
-  },
-];
