@@ -62,12 +62,10 @@ Server-side variables used by this app:
 - `SARVAM_CHAT_MODEL` (optional)
 - `SARVAM_TTS_MODEL` (optional)
 - `PEPY_API_KEY` (optional)
-- `VYPER_GUARD_ENABLE_HOSTED_WORKBENCH` (off by default)
-- `VYPER_GUARD_BIN` (absolute executable path; no automatic installation)
 
 ## Workbench deployment
 
-Hosted execution returns HTTP 503 by default for both buffered and streaming APIs.
+Hosted execution returns HTTP 503 for both buffered and streaming APIs. No environment setting activates public execution.
 Users can still install and run the public CLI locally:
 
 ```sh
@@ -76,14 +74,12 @@ vyper-guard analyze contract.vy
 ```
 
 The hosted runner never installs packages or searches for an executable during a request.
-A separately reviewed private deployment must preinstall the exact CLI version 0.7.0,
+A future separately reviewed private deployment must preinstall the exact CLI version 0.7.0,
 provide its absolute executable path, and ensure its own process/container filesystem,
 network, CPU/memory and identity isolation, authenticated access, and account-level quotas.
-Only after those controls are tested may the operator explicitly set
-`VYPER_GUARD_ENABLE_HOSTED_WORKBENCH=1`. Version verification happens before every execution.
+The bounded execution helper is exercised solely in offline fixtures; it verifies the version before execution. Public activation requires a separately reviewed code change after authentication, durable quotas and sandboxing are independently demonstrated.
 The app's in-process limit and timeout are not a distributed quota or sandbox.
-Network and AI presets are not executed by the hosted runner. The read-only status
-endpoint reports configuration, not a verified live CLI health check.
+Network and AI presets are not executed by the hosted runner. The read-only status endpoint reports disabled, not a verified live CLI health check.
 
 Local verification (Node 22.18+): `npm ci`, `npm run lint`, `npm run typecheck`,
 `npm test`, `npm run build`. The route tests use only a synthetic executable, no external
