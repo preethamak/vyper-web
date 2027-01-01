@@ -269,8 +269,8 @@ export function InteractiveTerminalWorkbench() {
         <p className="section-kicker">Web CLI Workbench</p>
         <h1 className="section-title mt-2 text-3xl sm:text-4xl">Paste code, choose command, run CLI output</h1>
         <p className="mt-3 max-w-3xl text-sm leading-relaxed text-slate-700 sm:text-base">
-          Hosted execution is disabled by default. For private source, install Vyper Guard locally; a reviewed hosted
-          deployment can enable a limited set of local-analysis commands.
+          Hosted execution is temporarily disabled while its security boundary is completed. Install Vyper Guard locally
+          to run these commands, especially for private source code.
         </p>
 
         <div className="mt-4 grid gap-2 sm:grid-cols-3">
