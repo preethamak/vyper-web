@@ -1,6 +1,7 @@
 import { DashboardCharts } from "@/components/dashboard-charts";
 import { IntelStrip } from "@/components/intel-strip";
 import { DashboardActionButtons } from "@/components/dashboard-action-buttons";
+import { catalogProvenance } from "@/lib/vyper-data";
 import { fetchProjectIntel } from "@/lib/live-intel";
 
 export default async function DashboardPage() {
@@ -13,9 +14,7 @@ export default async function DashboardPage() {
           <p className="text-xs uppercase tracking-[0.22em] text-slate-500">Live Metrics</p>
           <h1 className="mt-3 text-4xl font-bold text-slate-900">Telemetry + analysis dashboard</h1>
           <p className="mt-3 text-slate-700">
-            This page combines live package/repository telemetry with detector and scoring references aligned to
-            the current Vyper Guard implementation. Charts reflect severity mix, scoring policy, risk-domain grouping,
-            and remediation/suppression capability coverage, plus one chart from actual example-contract scan runs.
+            Package telemetry is separate from the static catalog for release {catalogProvenance.version}. Charts describe declared detector severity, maturity and scoring policy, not contract findings or measured detection accuracy.
           </p>
           <p className="mt-1 text-xs text-slate-500">
             Download analytics are pulled from Pepy API when <code className="rounded bg-slate-100 px-1 py-0.5">PEPY_API_KEY</code> is configured.
