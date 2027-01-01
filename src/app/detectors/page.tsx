@@ -16,8 +16,8 @@ export default function DetectorsPage() {
         <h1 className="mt-3 text-4xl font-bold text-slate-900">Vyper Guard detector catalog</h1>
         <p className="mt-4 max-w-4xl text-slate-700">
           {detectors.length} registered detectors plus a separate compiler advisory check.
-          Severity is the rule's declared baseline, not a measured finding. Maturity is the published
-          package's own label, not an independent validation of detector accuracy.
+          Severity is the declared rule baseline, not a measured finding. Maturity is the published
+          package metadata, not an independent validation of detector accuracy.
         </p>
         <p className="mt-2 text-sm text-slate-600">
           Source: <a href={"https://pypi.org/project/vyper-guard/" + catalogProvenance.version + "/"} className="underline">PyPI wheel {catalogProvenance.wheel}</a>.
