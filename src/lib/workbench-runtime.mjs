@@ -1,5 +1,6 @@
-// Hosted workbench is deliberately off unless the operator opts into a reviewed
-// deployment. This is an in-process safety boundary, NOT an OS sandbox or auth.
+// Public routes are deliberately hard-disabled. Explicit configuration is supplied
+// only to offline fixture tests; there is no environment-based activation switch.
+// This is an in-process execution boundary, NOT an OS sandbox or auth.
 import { spawn } from "node:child_process";
 import { promises as fs } from "node:fs";
 import os from "node:os";
@@ -25,16 +26,15 @@ const fail = (status, error) =>
   Response.json({ error }, { status, headers: { "Cache-Control": "no-store" } });
 const byteLength = (text) => Buffer.byteLength(text, "utf8");
 
-export function runtimeConfig(env = process.env) {
-  const bin = env.VYPER_GUARD_BIN;
-  if (env.VYPER_GUARD_ENABLE_HOSTED_WORKBENCH !== "1" ||
-      typeof bin !== "string" || !path.isAbsolute(bin)) return null;
+function runtimeConfig(testConfig) {
+  const bin = testConfig?.bin;
+  if (typeof bin !== "string" || !path.isAbsolute(bin)) return null;
   return { bin };
 }
 
-export function getWorkbenchStatus(env = process.env) {
+export function getWorkbenchStatus() {
   return Response.json({
-    configured: Boolean(runtimeConfig(env)),
+    configured: false,
     expectedCliVersion: PINNED_VERSION,
     timeoutMs: TIMEOUT_MS,
     maxSourceBytes: MAX_SOURCE_BYTES,
@@ -184,8 +184,8 @@ async function execute(config, input, signal, emit = () => {}) {
   }
 }
 
-export async function handleWorkbenchPost(request, streaming = false, env = process.env) {
-  const config = runtimeConfig(env);
+export async function handleWorkbenchPost(request, streaming = false, testConfig = undefined) {
+  const config = runtimeConfig(testConfig);
   if (!config) return fail(503, "Hosted workbench is disabled. Install the CLI locally to analyze contracts.");
   if (active >= MAX_ACTIVE) return fail(429, "Workbench is busy. Try again later.");
   active++;
