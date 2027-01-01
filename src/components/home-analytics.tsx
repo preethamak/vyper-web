@@ -55,7 +55,7 @@ export function HomeAnalytics() {
       <article className="surface-card brutal-card-hover mt-4 rounded-xl p-5">
         <div className="mb-2 flex items-center gap-2 text-sm font-semibold text-slate-700">
           <ChartNoAxesCombined className="h-4 w-4" />
-          Detector capability coverage
+          Declared detector maturity
         </div>
         <DetectorCapabilityChart />
       </article>
@@ -63,7 +63,7 @@ export function HomeAnalytics() {
       <article className="surface-card brutal-card-hover mt-4 rounded-xl p-5">
         <div className="mb-2 flex items-center gap-2 text-sm font-semibold text-slate-700">
           <ChartNoAxesCombined className="h-4 w-4" />
-          Example scan outcomes (actual runs)
+          Verified example scan availability
         </div>
         <ExampleScanOutcomesChart />
       </article>
