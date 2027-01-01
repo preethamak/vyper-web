@@ -6,7 +6,7 @@ import { useState } from "react";
 import { ArrowUpRight, Sparkles } from "lucide-react";
 import { InteractiveButton } from "@/components/interactive-button";
 import { TerminalFrame } from "@/components/terminal-frame";
-import { severityCounts } from "@/lib/vyper-data";
+import { catalogProvenance, severityCounts } from "@/lib/vyper-data";
 
 const severityRows = [
   { label: "Critical", value: severityCounts.CRITICAL, color: "bg-red-500" },
@@ -71,7 +71,7 @@ export function HeroExperience() {
               <div className="mt-5 grid gap-2 sm:grid-cols-3 lg:mt-6">
                 <div className="rounded-xl border-2 border-slate-900 bg-white px-3 py-2">
                   <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-slate-500">Detectors</p>
-                  <p className="mt-0.5 text-sm font-semibold text-slate-900">{totalDetectors} active checks</p>
+                  <p className="mt-0.5 text-sm font-semibold text-slate-900">{totalDetectors} registered detectors</p>
                 </div>
                 <div className="rounded-xl border-2 border-slate-900 bg-white px-3 py-2">
                   <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-slate-500">Highest risk</p>
@@ -110,26 +110,22 @@ export function HeroExperience() {
           <div className="mt-6 grid gap-3 lg:grid-cols-[1.06fr_0.94fr]">
             <article className="surface-card brutal-card-hover h-full rounded-[1.4rem] p-4">
               <div className="mb-3 flex items-center justify-between gap-3">
-                <p className="text-sm font-semibold text-slate-900">Live workflow preview</p>
+                <p className="text-sm font-semibold text-slate-900">Local command reference (not a scan)</p>
               </div>
               <TerminalFrame title="vault-audit" className="mt-0">
                 {`vyper-guard analyze contracts/Vault.vy --ai-triage
-# detectors loaded: 12
-# critical: ${severityCounts.CRITICAL}
-# high: ${severityCounts.HIGH} (dynamic severities may vary by context)
-# score model: base 100 with per-tier caps + detector-failure trust penalty
-# recommendation: Review required
+# Release catalog: ${catalogProvenance.version}; ${totalDetectors} registered detectors plus advisory
+# Run locally for actual findings and heuristic risk score
 
 vyper-guard analyze contracts/Vault.vy --fix-dry-run --max-auto-fix-tier B
-# proposed edits: 3
-# write operations: 0`}
+# Preview proposed edits locally; no results shown here`}
               </TerminalFrame>
             </article>
 
             <article className="surface-card brutal-card-hover flex h-full flex-col rounded-[1.4rem] p-4">
               <div className="mb-3 flex items-center justify-between text-sm">
                 <p className="font-semibold text-slate-900">Detector coverage snapshot</p>
-                <p className="text-[10px] uppercase tracking-[0.14em] text-slate-500">current dataset</p>
+                <p className="text-[10px] uppercase tracking-[0.14em] text-slate-500">release catalog</p>
               </div>
               <div className="space-y-3">
                 {severityRows.map((row) => (
@@ -141,7 +137,7 @@ vyper-guard analyze contracts/Vault.vy --fix-dry-run --max-auto-fix-tier B
                     <div className="h-2 w-full rounded-full bg-slate-200">
                       <div
                         className={`h-2 rounded-full ${row.color}`}
-                        style={{ width: `${Math.max(8, (row.value / maxSeverity) * 100)}%` }}
+                        style={{ width: `${(row.value / maxSeverity) * 100}%` }}
                       />
                     </div>
                   </div>
@@ -152,7 +148,7 @@ vyper-guard analyze contracts/Vault.vy --fix-dry-run --max-auto-fix-tier B
                 <div className="grid grid-cols-2 gap-2">
                   <div className="rounded-lg border border-slate-200 bg-white px-3 py-2">
                     <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-slate-500">Total</p>
-                    <p className="text-sm font-semibold text-slate-900">{totalDetectors} findings</p>
+                    <p className="text-sm font-semibold text-slate-900">{totalDetectors} detectors</p>
                   </div>
                   <div className="rounded-lg border border-slate-200 bg-white px-3 py-2">
                     <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-slate-500">Gate</p>
