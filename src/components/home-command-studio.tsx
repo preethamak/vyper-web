@@ -12,26 +12,26 @@ const featuredCommands = [
   {
     command: "vyper-guard analyze contracts/Vault.vy",
     title: "Baseline scan",
-    description: "Run deterministic checks and grade deployment readiness for one contract file.",
-    output: `Analyzing Vault.vy\n12 detectors loaded\ncritical: 2\nhigh: 8\ngrade model: A+ / A / B / C / F\nrecommendation: review required`,
+    description: "Run heuristic static checks and review findings for one contract file.",
+    output: `Run locally to see findings, failed-detector status, and heuristic risk score. No scan executed here.`,
   },
   {
     command: "vyper-guard analyze contracts/Vault.vy --fix-dry-run --max-auto-fix-tier B --fix-report remediation-report.json",
     title: "Dry-run remediation",
     description: "Preview safe edits before any write operation.",
-    output: `Dry run only\nmax tier: B\nproposed edits: 3\nfiles changed: 1\nwrite operations: 0\nreport: remediation-report.json`,
+    output: `Review local proposed edits before any write. No remediation executed here.`,
   },
   {
     command: "vyper-guard stats contracts/Vault.vy --graph",
     title: "Artifact generation",
     description: "Generate charts and report bundles for audit records.",
-    output: `Building report artifacts\nseverity histogram: ready\ncategory spread: ready\nscore model: ready\nhtml report: reports/vault-security.html`,
+    output: `Review generated local report artifacts after execution. No artifacts produced here.`,
   },
   {
     command: "vyper-guard analyze-address 0xYourAddress --format json --ai-triage",
     title: "Post-deploy review",
     description: "Check deployed contracts using explorer-backed lookup.",
-    output: `Resolving verified source\nnetwork: ethereum\nsource language: vyper|solidity|unknown\nabi metadata: collected\nrecommendation: review findings before upgrade`,
+    output: `Explorer availability and findings depend on the address and local configuration. No lookup executed here.`,
   },
 ] as const;
 
@@ -60,8 +60,7 @@ export function HomeCommandStudio() {
             <p className="section-kicker">Command Studio</p>
             <h2 className="section-title mt-3">Understand the workflow in under a minute.</h2>
             <p className="mt-4 max-w-xl text-base leading-7 text-slate-700">
-              Choose a command path and preview realistic output. This gives non-developers a clear view of what the
-              CLI does without opening a terminal.
+              Choose a command path and review its purpose before running it in your own terminal. These are reference instructions, not actual scan results.
             </p>
 
             <div className="mt-6 space-y-3">
