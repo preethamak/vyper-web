@@ -49,20 +49,25 @@ function parsePepyStats(value: unknown, now: Date): ProjectIntel["downloads"] | 
   const total = nonnegative(data.total_downloads);
   if (total === null) return null;
   const byDate = record(data.downloads);
-  const dates = Object.keys(byDate).filter((date) => /^\d{4}-\d{2}-\d{2}$/.test(date) &&
-    validDate(date + "T00:00:00Z") !== null).sort().reverse();
-  const latestDate = dates[0] ?? null;
-  // Count 30 UTC dates, including today, and no future dates.
   const today = now.toISOString().slice(0, 10);
+  const dates = Object.keys(byDate).filter((date) => {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || date > today) return false;
+    const parsed = new Date(date + "T00:00:00Z");
+    return Number.isFinite(parsed.getTime()) && parsed.toISOString().slice(0, 10) === date;
+  }).sort().reverse();
+  const latestDate = dates[0] ?? null;
+  // Require every one of the preceding 30 complete UTC calendar dates.
+  // Partial historical coverage is unavailable; don't silently undercount
+  // or mix another source into Pepy's total without distinct provenance.
   const cutoff = new Date(now);
-  cutoff.setUTCDate(cutoff.getUTCDate() - 29);
+  cutoff.setUTCDate(cutoff.getUTCDate() - 30);
   const lower = cutoff.toISOString().slice(0, 10);
-  const window = dates.filter((date) => date >= lower && date <= today);
+  const window = dates.filter((date) => date >= lower && date < today);
   const counts = window.map((date) => sumVersionDownloads(byDate[date]));
   return {
     source: "pepy",
     total,
-    last30d: counts.length && counts.every((count) => count !== null) ?
+    last30d: counts.length === 30 && counts.every((count) => count !== null) ?
       counts.reduce<number>((sum, count) => sum + (count ?? 0), 0) : null,
     latestDay: latestDate && latestDate <= today ? sumVersionDownloads(byDate[latestDate]) : null,
     latestDate: latestDate && latestDate <= today ? latestDate : null,
