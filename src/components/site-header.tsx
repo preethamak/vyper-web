@@ -64,7 +64,7 @@ export function SiteHeader() {
             </nav>
 
             <div className="flex items-center gap-1.5">
-              <span className="hidden rounded-full bg-slate-900 px-2 py-1 text-[10px] font-semibold text-white xl:inline-flex">v{projectFacts.pypiVersion}</span>
+              <span className="hidden rounded-full bg-slate-900 px-2 py-1 text-[10px] font-semibold text-white xl:inline-flex">Catalog v{projectFacts.pypiVersion}</span>
               <a
                 href={projectFacts.repository}
                 target="_blank"
