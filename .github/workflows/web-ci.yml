@@ -1,0 +1,35 @@
+name: Web CI
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: "22"
+          cache: npm
+      - id: deps
+        run: npm ci
+      - name: Route tests
+        if: steps.deps.outcome == 'success'
+        run: npm test
+      - name: Lint
+        if: steps.deps.outcome == 'success'
+        run: npm run lint
+      - name: Typecheck
+        if: always() && steps.deps.outcome == 'success'
+        run: npm run typecheck
+      - name: Build
+        if: always() && steps.deps.outcome == 'success'
+        run: npm run build
