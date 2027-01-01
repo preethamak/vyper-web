@@ -184,6 +184,7 @@ export function InteractiveTerminalWorkbench() {
       let durationMs = 0;
       let exitCode: number | null = null;
       let timedOut = false;
+      let completed = false;
 
       for (;;) {
         const { value, done } = await reader.read();
@@ -230,11 +231,17 @@ export function InteractiveTerminalWorkbench() {
           }
 
           if (event.type === "done") {
+            completed = true;
             durationMs = event.durationMs;
             exitCode = event.exitCode;
             timedOut = event.timedOut;
           }
         }
+      }
+
+      if (!completed) {
+        setError("Execution stream ended before a terminal result. Output is incomplete.");
+        return;
       }
 
       setResult({
@@ -262,8 +269,8 @@ export function InteractiveTerminalWorkbench() {
         <p className="section-kicker">Web CLI Workbench</p>
         <h1 className="section-title mt-2 text-3xl sm:text-4xl">Paste code, choose command, run CLI output</h1>
         <p className="mt-3 max-w-3xl text-sm leading-relaxed text-slate-700 sm:text-base">
-          This panel executes selected Vyper Guard commands on the server and renders CLI-style output with matching
-          terminal colors.
+          Hosted execution is disabled by default. For private source, install Vyper Guard locally; a reviewed hosted
+          deployment can enable a limited set of local-analysis commands.
         </p>
 
         <div className="mt-4 grid gap-2 sm:grid-cols-3">
