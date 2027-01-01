@@ -64,3 +64,41 @@ test("bounded runner routes require exact allowlist and pinned executable", asyn
     await fs.rm(dir, { recursive: true, force: true });
   }
 });
+
+test("cancelled stream terminates the process group and cleans up the admission slot", async () => {
+  const dir = await fs.mkdtemp(path.join(os.tmpdir(), "workbench-cancel-"));
+  const bin = path.join(dir, "test-runner");
+  const marker = path.join(dir, "unexpected-completion");
+  try {
+    await fs.writeFile(bin, `#!/bin/sh
+if [ "$1" = "--version" ]; then echo 'vyper-guard 0.7.0'; exit 0; fi
+echo started
+sleep 1
+touch "${marker}"
+`, { mode: 0o700 });
+    process.env.VYPER_GUARD_ENABLE_HOSTED_WORKBENCH = "1";
+    process.env.VYPER_GUARD_BIN = bin;
+    const res = await streamPost(request({ preset: "analyze", source: "pass" }));
+    const reader = res.body.getReader();
+    let received = "";
+    for (let i = 0; i < 4 && !received.includes("started"); i++) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      received += new TextDecoder().decode(value);
+    }
+    assert.match(received, /started/);
+    await reader.cancel();
+    await new Promise(resolve => setTimeout(resolve, 1250));
+    await assert.rejects(fs.stat(marker), { code: "ENOENT" });
+    await fs.writeFile(bin, `#!/bin/sh
+if [ "$1" = "--version" ]; then echo 'vyper-guard 0.7.0'; else head -c 300000 /dev/zero | tr '\\000' x; fi
+`, { mode: 0o700 });
+    const capped = await (await bufferedPost(request({ preset: "analyze", source: "pass" }))).json();
+    assert.equal(capped.truncated, true);
+    assert.equal(Buffer.byteLength(capped.stdout), 220000);
+  } finally {
+    delete process.env.VYPER_GUARD_ENABLE_HOSTED_WORKBENCH;
+    delete process.env.VYPER_GUARD_BIN;
+    await fs.rm(dir, { recursive: true, force: true });
+  }
+});
