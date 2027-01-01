@@ -62,22 +62,29 @@ Server-side variables used by this app:
 - `SARVAM_CHAT_MODEL` (optional)
 - `SARVAM_TTS_MODEL` (optional)
 - `PEPY_API_KEY` (optional)
-- `VYPER_GUARD_BIN` (recommended for workbench)
-- `VYPER_GUARD_DISABLE_BOOTSTRAP` (optional)
 
-## Workbench Deployment
+## Workbench deployment
 
-The `/workbench` page does not only need env vars. Its API routes spawn a real CLI process from the server runtime in `src/app/api/terminal-run/route.ts` and `src/app/api/terminal-run/stream/route.ts`.
+Hosted execution returns HTTP 503 for both buffered and streaming APIs. No environment setting activates public execution.
+Users can still install and run the public CLI locally:
 
-Production therefore needs all of the following on the server that runs Next.js:
+```sh
+pip install vyper-guard==0.7.0
+vyper-guard analyze contract.vy
+```
 
-- Node.js runtime for the app
-- Python (`python3` or `python`)
-- `vyper-guard` installed globally, or `VYPER_GUARD_BIN` set to its absolute path
-- Permission to run child processes with `spawn(...)`
-- Writable temporary storage for `/tmp`
+The hosted runner never installs packages or searches for an executable during a request.
+A future separately reviewed private deployment must preinstall the exact CLI version 0.7.0,
+provide its absolute executable path, and ensure its own process/container filesystem,
+network, CPU/memory and identity isolation, authenticated access, and account-level quotas.
+The bounded execution helper is exercised solely in offline fixtures; it verifies the version before execution. Public activation requires a separately reviewed code change after authentication, durable quotas and sandboxing are independently demonstrated.
+The app's in-process limit and timeout are not a distributed quota or sandbox.
+Network and AI presets are not executed by the hosted runner. The read-only status endpoint reports disabled, not a verified live CLI health check.
 
-If your platform only provides serverless functions without a stable system Python / CLI runtime, the workbench will not behave like local development even if env vars are set correctly. In that case, deploy this app on a VM, container, or another host where you control the OS packages and executable paths.
+Local verification (Node 22.18+): `npm ci`, `npm run lint`, `npm run typecheck`,
+`npm test`, `npm run build`. The route tests use only a synthetic executable, no external
+AI calls or package installation. A production-like smoke test against the pinned
+CLI image is still required before hosted activation.
 
 ## Notes
 
